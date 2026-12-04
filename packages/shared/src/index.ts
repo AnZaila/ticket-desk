@@ -76,3 +76,9 @@ export function transitionLabel(role: Role, to: TicketStatus) {
 export const transitionSchema = z.object({
   to: ticketStatusSchema,
 })
+
+export const chatSchema = z.object({
+  message: z.string().trim().min(1, '请输入问题').max(500),
+})
+
+export type ChatInput = z.infer<typeof chatSchema>

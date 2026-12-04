@@ -2,6 +2,7 @@ import express from 'express'
 import { env } from './env'
 import { errorHandler } from './middleware/error'
 import { authRouter } from './routes/auth'
+import { chatRouter } from './routes/chat'
 import { ticketRouter } from './routes/tickets'
 
 const app = express()
@@ -14,6 +15,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter)
 app.use('/api/tickets', ticketRouter)
+app.use('/api/chat', chatRouter)
 app.use(errorHandler)
 
 app.listen(env.port, () => {

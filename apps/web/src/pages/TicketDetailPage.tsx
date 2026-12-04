@@ -10,6 +10,7 @@ import {
 } from '@ticket-desk/shared'
 import { client, errorMessage, type Ticket, type TicketEvent } from '../api/client'
 import { useSession } from '../auth/session'
+import { ChatPanel } from '../components/ChatPanel'
 
 export function TicketDetailPage() {
   const { message } = App.useApp()
@@ -83,6 +84,7 @@ export function TicketDetailPage() {
           />
         ) : null}
       </Card>
+      <ChatPanel />
     </Space>
   )
 }

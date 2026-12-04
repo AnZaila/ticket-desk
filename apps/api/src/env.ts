@@ -16,4 +16,7 @@ export const env = {
   mysqlPassword: required('MYSQL_PASSWORD'),
   mysqlDatabase: required('MYSQL_DATABASE'),
   jwtSecret: required('JWT_SECRET'),
+  llmApiKey: process.env.LLM_API_KEY ?? '',
+  llmBaseUrl: (process.env.LLM_BASE_URL ?? 'https://api.deepseek.com').replace(/\/$/, ''),
+  llmModel: process.env.LLM_MODEL ?? 'deepseek-chat',
 }
