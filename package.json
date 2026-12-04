@@ -1,0 +1,10 @@
+{
+  "name": "ticket-desk",
+  "private": true,
+  "scripts": {
+    "dev:api": "pnpm --filter @ticket-desk/api dev"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
