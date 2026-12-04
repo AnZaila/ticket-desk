@@ -92,3 +92,49 @@ pnpm dev:api
 再发一次创建请求，然后停掉服务再启动。`GET /api/tickets` 仍能看到刚才那条，才算换库成功。
 
 这一步要能讲清：SQL 用 `?` 占位，值放在后面的数组里；`title LIKE ?` 的百分号是自己拼进参数的，不是拼进 SQL 句子。
+
+## 4. 注册和登录
+
+提交说明：增加登录，并按角色限制工单状态。这一笔提交同时包含第 5 步。手敲时先把注册登录做完，再写状态规则。
+
+`.env` 增加 `JWT_SECRET`。表结构增加 `users`。新文件：
+
+- `apps/api/src/http/errors.ts`
+- `apps/api/src/services/auth.ts`
+- `apps/api/src/middleware/auth.ts`
+- `apps/api/src/routes/auth.ts`
+
+注册只创建 `reporter`。密码存 bcrypt 哈希。登录成功返回 token，之后访问 `/api/auth/me` 时放在请求头：`Authorization: Bearer <token>`。
+
+```powershell
+pnpm install
+pnpm db:init
+pnpm dev:api
+```
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:4000/api/auth/register -Method Post -ContentType 'application/json' -Body '{"email":"a@example.com","name":"小安","password":"secret1"}'
+$login = Invoke-RestMethod http://127.0.0.1:4000/api/auth/login -Method Post -ContentType 'application/json' -Body '{"email":"a@example.com","password":"secret1"}'
+Invoke-RestMethod http://127.0.0.1:4000/api/auth/me -Headers @{ Authorization = "Bearer $($login.token)" }
+```
+
+不带 token 访问 `/api/auth/me` 应返回 401。
+
+这一步要能讲清：token 里只放用户 id；每次请求再查数据库，拿到当前用户。密码原文不进数据库，也不出现在返回值里。
+
+## 5. 角色和状态
+
+提交说明：与第 4 步同一笔提交。对照这一节把权限和状态变更补上。
+
+`pnpm db:init` 会清空并重建表，再写入处理人 `handler@example.com` / `handler123`。
+
+工单接口现在都要登录。提交人只能看自己的工单，并且只能把「待处理」撤回。处理人能看全部，并按 `open → doing → done` 推进，也可以退回。每次成功的变更写进 `ticket_events`。规则在 `packages/shared/src/index.ts` 的 `canTransition`。
+
+```powershell
+pnpm --filter @ticket-desk/api check
+pnpm db:init
+```
+
+用第 4 步的账号创建工单，再把状态改成 `doing`，应返回 409。换处理人登录后，同样的变更应返回 200，并且 `/events` 里有一条记录。
+
+这一步要能讲清：按钮藏不藏都不算数，服务器仍会拒绝不合法的变更。

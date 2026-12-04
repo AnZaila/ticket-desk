@@ -9,6 +9,10 @@
 - `GET /api/health`
 - `POST /api/tickets` 创建工单，写入 MySQL
 - `GET /api/tickets?q=&status=&page=` 筛选和分页
+- `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/me`
+- 工单接口需要登录。提交人只看自己的工单；处理人可变更状态
+
+处理人账号：`handler@example.com` / `handler123`。`pnpm db:init` 会清空并重建数据。
 
 数据库在本机端口 3307，接口在 4000。
 

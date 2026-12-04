@@ -15,4 +15,5 @@ export const env = {
   mysqlUser: required('MYSQL_USER'),
   mysqlPassword: required('MYSQL_PASSWORD'),
   mysqlDatabase: required('MYSQL_DATABASE'),
+  jwtSecret: required('JWT_SECRET'),
 }
