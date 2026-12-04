@@ -5,11 +5,13 @@
 - `api`：接口。用 `pnpm init` 建出来，再用 `pnpm add` 装依赖，`tsc --init` 生成配置。
 - `web`：页面。用 `pnpm create vite` 建出来，再装页面用到的库。
 
-两边不共用一个 `node_modules`，也没有 workspace。状态规则各写一份：`api/src/rules.ts` 和 `web/src/rules.ts`。改规则时两份都要改。
+两边不共用一个 `node_modules`，也没有 workspace。状态规则各写一份：`api/src/shared/rules.ts` 和 `web/src/domain/rules.ts`。改规则时两份都要改。
+
+接口按层放：`config` 读环境变量，`db` 管连接和表，`modules` 里每个功能有路由、业务和 SQL，`common` 放错误，`app.ts` 组装，`main.ts` 启动。页面按层放：`pages` 只负责界面，`services` 发请求，`stores` 记登录，`domain` 放规则，`layouts` 和 `router` 管外壳。
 
 你另建两个空目录自己敲，不要改这个仓库里的文件。每一步做完再进入下一步。验收不过就停在这一步，把报错看懂再继续。
 
-前面几笔提交是旧的单仓库结构。手敲以现在的 `api` 和 `web` 为准。
+前面几笔提交是旧的目录。手敲以现在的 `api` 和 `web` 为准。
 
 ## 1. 启动服务
 
@@ -26,8 +28,9 @@ pnpm exec tsc --init
 
 `tsc --init` 生成的 `tsconfig.json` 把模块解析设成 `nodenext`，本地 `import` 要写 `.js` 后缀。`"types"` 改成 `["node"]`，否则 Node 的类型不可用。然后照着这些文件敲：
 
-- `api/package.json` 里的 `dev` 脚本：`tsx watch src/index.ts`
-- `api/src/index.ts`
+- `api/package.json` 里的 `dev` 脚本：`tsx watch src/main.ts`
+- `api/src/main.ts`
+- `api/src/app.ts`
 
 `pnpm approve-builds esbuild` 会在 `api/pnpm-workspace.yaml` 里写下 `allowBuilds.esbuild`。pnpm 12 不跑这份批准，tsx 就装不完整。这个文件只批准构建，不代表两个项目合成一个 workspace。
 
@@ -35,7 +38,7 @@ pnpm exec tsc --init
 pnpm dev
 ```
 
-浏览器打开 `http://localhost:4000/api/health`，看到 `{"ok":true}` 即可。接口用 4000。`src/load-env.ts` 会读取 `api/.env`，并覆盖系统里已经存在的同名变量。Windows 装了 Docker 之后，3000 一带经常被系统保留，绑不上去。
+浏览器打开 `http://localhost:4000/api/health`，看到 `{"ok":true}` 即可。接口用 4000。`src/config/load-env.ts` 会读取 `api/.env`，并覆盖系统里已经存在的同名变量。Windows 装了 Docker 之后，3000 一带经常被系统保留，绑不上去。
 
 这一步要能讲清：`express()` 创建服务，`app.get` 注册路径，`res.json` 把对象发回浏览器，`listen` 开始等请求。
 
@@ -43,13 +46,13 @@ pnpm dev
 
 提交说明：用 Zod 校验内存中的工单。
 
-在 `api` 目录执行 `pnpm add zod`。新增这些文件，并改 `api/src/index.ts`：
+在 `api` 目录执行 `pnpm add zod`。新增这些文件，并改 `api/src/app.ts`：
 
-- `api/src/rules.ts`（这一步只用到创建工单的校验）
-- `api/src/middleware/error.ts`
-- `api/src/routes/tickets.ts`
+- `api/src/shared/rules.ts`（这一步只用到创建工单的校验）
+- `api/src/common/error-handler.ts`
+- `api/src/modules/ticket/ticket.routes.ts`
 
-`index.ts` 里先 `express.json()`，再挂上 `/api/tickets`，最后挂错误处理。数组先写在路由文件顶部。
+`app.ts` 里先 `express.json()`，再挂上 `/api/tickets`，最后挂错误处理。数组先写在路由文件顶部。没有匹配的路径返回 404，正文是 `{"message":"接口不存在"}`。
 
 ```powershell
 pnpm dev
@@ -72,14 +75,15 @@ Invoke-RestMethod 'http://localhost:4000/api/tickets?q=登录'
 
 - `api/docker-compose.yml`
 - `api/.env.example`
-- `api/src/load-env.ts`
-- `api/src/env.ts`
-- `api/src/db.ts`
+- `api/src/config/load-env.ts`
+- `api/src/config/env.ts`
+- `api/src/db/pool.ts`
 - `api/src/db/schema.sql`
 - `api/src/db/init.ts`
-- `api/src/services/ticket.ts`
+- `api/src/modules/ticket/ticket.repository.ts`
+- `api/src/modules/ticket/ticket.service.ts`
 
-路由文件不再保存数组，只调用 service。`package.json` 增加 `"db:init": "tsx src/db/init.ts"`。`pnpm pkg set` 写不了带冒号的脚本名，这一行直接改文件。
+路由只做校验和调用 service。SQL 写在 repository。`package.json` 增加 `"db:init": "tsx src/db/init.ts"`。`pnpm pkg set` 写不了带冒号的脚本名，这一行直接改文件。
 
 把示例环境文件复制成真正的 `.env`（这个文件不提交）：
 
@@ -102,10 +106,11 @@ pnpm dev
 
 在 `api` 目录执行 `pnpm add jsonwebtoken bcryptjs` 和 `pnpm add -D @types/jsonwebtoken`。`.env` 增加 `JWT_SECRET`。表结构增加 `users`。新文件：
 
-- `api/src/http/errors.ts`
-- `api/src/services/auth.ts`
-- `api/src/middleware/auth.ts`
-- `api/src/routes/auth.ts`
+- `api/src/common/http-error.ts`
+- `api/src/modules/auth/auth.repository.ts`
+- `api/src/modules/auth/auth.service.ts`
+- `api/src/modules/auth/require-auth.ts`
+- `api/src/modules/auth/auth.routes.ts`
 
 注册只创建 `reporter`。密码存 bcrypt 哈希。登录成功返回 token，之后访问 `/api/auth/me` 时放在请求头：`Authorization: Bearer <token>`。
 
@@ -130,7 +135,7 @@ Invoke-RestMethod http://127.0.0.1:4000/api/auth/me -Headers @{ Authorization = 
 
 `pnpm db:init` 会清空并重建表，再写入处理人 `handler@example.com` / `handler123`。
 
-工单接口现在都要登录。提交人只能看自己的工单，并且只能把「待处理」撤回。处理人能看全部，并按 `open → doing → done` 推进，也可以退回。每次成功的变更写进 `ticket_events`。规则在 `api/src/rules.ts` 的 `canTransition`。
+工单接口现在都要登录。提交人只能看自己的工单，并且只能把「待处理」撤回。处理人能看全部，并按 `open → doing → done` 推进，也可以退回。每次成功的变更写进 `ticket_events`。规则在 `api/src/shared/rules.ts` 的 `canTransition`，检查脚本是 `src/modules/ticket/transition.check.ts`。
 
 ```powershell
 pnpm check
@@ -155,7 +160,16 @@ pnpm install
 pnpm add antd @ant-design/icons @tanstack/react-query axios react-router zustand zod
 ```
 
-生成出来的 `src` 换成登录页、列表和详情。页面只通过 `/api` 访问接口。`vite.config.ts` 里保留创建命令写上的 React 插件，再加开发代理，把 `/api` 转到 `http://127.0.0.1:4000`。状态规则复制一份到 `web/src/rules.ts`。
+生成出来的 `src` 换成下面这几层。页面只通过 `/api` 访问接口。`vite.config.ts` 里保留创建命令写上的 React 插件，再加开发代理，把 `/api` 转到 `http://127.0.0.1:4000`。状态规则复制一份到 `web/src/domain/rules.ts`。
+
+- `src/router/index.tsx`：登录、列表、详情，未知地址进 404
+- `src/layouts/AppLayout.tsx`
+- `src/pages/login/LoginPage.tsx`
+- `src/pages/ticket/TicketListPage.tsx`
+- `src/pages/ticket/TicketDetailPage.tsx`
+- `src/pages/not-found/NotFoundPage.tsx`
+- `src/services/http.ts`、`auth.ts`、`ticket.ts`
+- `src/stores/session.ts`
 
 另开一个终端，接口保持运行。在 `web` 目录：
 
@@ -171,7 +185,7 @@ pnpm dev
 
 提交说明：按当前登录用户查询工单，并用 SSE 返回答案。
 
-详情页增加「询问我的工单」。没有 `LLM_API_KEY` 时，接口直接数当前用户的工单。有密钥时，模型只能通过 `search_tickets` 要数据，服务器用 token 里的用户 id 查询。模型参数里即使带了别的用户 id，代码也不读。
+详情页增加「询问我的工单」。请求写在 `web/src/services/chat.ts`，界面在 `web/src/components/chat/ChatPanel.tsx`。接口侧是 `api/src/modules/chat`：SQL 在 repository，模型和 SSE 在 service。没有 `LLM_API_KEY` 时，接口直接数当前用户的工单。有密钥时，模型只能通过 `search_tickets` 要数据，服务器用 token 里的用户 id 查询。模型参数里即使带了别的用户 id，代码也不读。
 
 问「我还有几个没处理的？」应看到自己的待处理工单数量。模型超时或失败时，回答退回同一条统计。
 

@@ -2,10 +2,10 @@
 
 工单练习项目。前后端是两个独立项目，放在同一个 git 仓库里：
 
-- `api`：Express 接口。`pnpm init` 初始化，依赖用 `pnpm add` 安装。
-- `web`：Vite + React 页面。`pnpm create vite web --template react-ts` 初始化。
+- `api`：Express 接口。`pnpm init` 初始化。`src/main.ts` 启动，`src/app.ts` 组装路由。配置、数据库、错误处理和各功能模块分开。
+- `web`：Vite + React 页面。`pnpm create vite web --template react-ts` 初始化。页面、请求、登录状态和规则分开。
 
-状态规则在 `api/src/rules.ts` 和 `web/src/rules.ts` 各有一份。手敲对照看 [GUIDE.md](./GUIDE.md)。
+状态规则在 `api/src/shared/rules.ts` 和 `web/src/domain/rules.ts` 各有一份。手敲对照看 [GUIDE.md](./GUIDE.md)。
 
 ## 当前能做的事
 

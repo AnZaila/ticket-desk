@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Button, Layout, Spin } from 'antd'
 import { Navigate, Outlet, useNavigate } from 'react-router'
-import { client } from '../api/client.ts'
-import { useSession } from '../auth/session.ts'
+import { fetchCurrentUser } from '../services/auth.ts'
+import { useSession } from '../stores/session.ts'
 
 export function AppLayout() {
   const navigate = useNavigate()
@@ -15,10 +15,9 @@ export function AppLayout() {
   useEffect(() => {
     if (!token) return
     let ignore = false
-    client
-      .get<{ user: NonNullable<typeof user> }>('/auth/me')
-      .then((response) => {
-        if (!ignore) setSession(token, response.data.user)
+    fetchCurrentUser()
+      .then((current) => {
+        if (!ignore) setSession(token, current)
       })
       .catch(() => {
         if (!ignore) clear()

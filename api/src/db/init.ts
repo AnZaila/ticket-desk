@@ -1,8 +1,8 @@
-import '../load-env.js'
+import '../config/load-env.js'
 import bcrypt from 'bcryptjs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { pool } from '../db.js'
+import { pool } from './pool.js'
 
 const schemaUrl = new URL('./schema.sql', import.meta.url)
 const sql = await readFile(fileURLToPath(schemaUrl), 'utf8')
