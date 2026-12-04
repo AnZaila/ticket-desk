@@ -1,36 +1,41 @@
 # 手敲步骤
 
-参考项目在这个仓库。你另建一个文件夹自己敲，例如 `ticket-desk-mine`。每一步对应一笔提交，做完再进入下一步。
+参考项目在这个仓库，分成两个独立项目：
 
-验收不过就停在这一步，把报错看懂再继续。
+- `api`：接口。用 `pnpm init` 建出来，再用 `pnpm add` 装依赖，`tsc --init` 生成配置。
+- `web`：页面。用 `pnpm create vite` 建出来，再装页面用到的库。
+
+两边不共用一个 `node_modules`，也没有 workspace。状态规则各写一份：`api/src/rules.ts` 和 `web/src/rules.ts`。改规则时两份都要改。
+
+你另建两个空目录自己敲，不要改这个仓库里的文件。每一步做完再进入下一步。验收不过就停在这一步，把报错看懂再继续。
+
+前面几笔提交是旧的单仓库结构。手敲以现在的 `api` 和 `web` 为准。
 
 ## 1. 启动服务
 
 提交说明：初始化接口服务，提供健康检查。
 
-在空目录执行：
-
 ```powershell
-pnpm init
+mkdir api
+cd api
+pnpm init --yes --init-type module
+pnpm add express
+pnpm add -D typescript tsx @types/node @types/express
+pnpm exec tsc --init
 ```
 
-然后照着这些文件敲：
+`tsc --init` 生成的 `tsconfig.json` 把模块解析设成 `nodenext`，本地 `import` 要写 `.js` 后缀。`"types"` 改成 `["node"]`，否则 Node 的类型不可用。然后照着这些文件敲：
 
-- `package.json`（仓库根，只要名字、`dev:api` 脚本和 `engines`）
-- `pnpm-workspace.yaml`（里面的 `allowBuilds.esbuild` 要保留，否则 tsx 依赖的 esbuild 不会完成安装）
-- `apps/api/package.json`
-- `apps/api/tsconfig.json`
-- `apps/api/src/index.ts`
-- `.gitignore`
+- `api/package.json` 里的 `dev` 脚本：`tsx watch src/index.ts`
+- `api/src/index.ts`
 
-安装并启动：
+`pnpm approve-builds esbuild` 会在 `api/pnpm-workspace.yaml` 里写下 `allowBuilds.esbuild`。pnpm 12 不跑这份批准，tsx 就装不完整。这个文件只批准构建，不代表两个项目合成一个 workspace。
 
 ```powershell
-pnpm install
-pnpm dev:api
+pnpm dev
 ```
 
-浏览器打开 `http://localhost:4000/api/health`，看到 `{"ok":true}` 即可。接口用 4000。`src/load-env.ts` 会读取 `apps/api/.env`，并覆盖系统里已经存在的同名变量。Windows 装了 Docker 之后，3000 一带经常被系统保留，绑不上去。
+浏览器打开 `http://localhost:4000/api/health`，看到 `{"ok":true}` 即可。接口用 4000。`src/load-env.ts` 会读取 `api/.env`，并覆盖系统里已经存在的同名变量。Windows 装了 Docker 之后，3000 一带经常被系统保留，绑不上去。
 
 这一步要能讲清：`express()` 创建服务，`app.get` 注册路径，`res.json` 把对象发回浏览器，`listen` 开始等请求。
 
@@ -38,18 +43,16 @@ pnpm dev:api
 
 提交说明：用 Zod 校验内存中的工单。
 
-新增这些文件，并改 `apps/api/src/index.ts`、`apps/api/package.json`：
+在 `api` 目录执行 `pnpm add zod`。新增这些文件，并改 `api/src/index.ts`：
 
-- `packages/shared/package.json`
-- `packages/shared/src/index.ts`
-- `apps/api/src/middleware/error.ts`
-- `apps/api/src/routes/tickets.ts`
+- `api/src/rules.ts`（这一步只用到创建工单的校验）
+- `api/src/middleware/error.ts`
+- `api/src/routes/tickets.ts`
 
 `index.ts` 里先 `express.json()`，再挂上 `/api/tickets`，最后挂错误处理。数组先写在路由文件顶部。
 
 ```powershell
-pnpm install
-pnpm dev:api
+pnpm dev
 ```
 
 用下面两条命令验收。第一条应返回 201，第二条的 `total` 是 1。再发一次没有标题的请求，应返回 400。
@@ -65,29 +68,29 @@ Invoke-RestMethod 'http://localhost:4000/api/tickets?q=登录'
 
 提交说明：把工单存进 MySQL。
 
-新增：
+在 `api` 目录执行 `pnpm add mysql2 dotenv`。新增：
 
-- `docker-compose.yml`
-- `apps/api/.env.example`
-- `apps/api/src/env.ts`
-- `apps/api/src/db.ts`
-- `apps/api/src/db/schema.sql`
-- `apps/api/src/db/init.ts`
-- `apps/api/src/services/ticket.ts`
+- `api/docker-compose.yml`
+- `api/.env.example`
+- `api/src/load-env.ts`
+- `api/src/env.ts`
+- `api/src/db.ts`
+- `api/src/db/schema.sql`
+- `api/src/db/init.ts`
+- `api/src/services/ticket.ts`
 
-路由文件不再保存数组，只调用 service。`index.ts` 第一行是 `import 'dotenv/config'`，要写在其它 import 之前。
+路由文件不再保存数组，只调用 service。`package.json` 增加 `"db:init": "tsx src/db/init.ts"`。`pnpm pkg set` 写不了带冒号的脚本名，这一行直接改文件。
 
 把示例环境文件复制成真正的 `.env`（这个文件不提交）：
 
 ```powershell
-Copy-Item apps\api\.env.example apps\api\.env
+Copy-Item .env.example .env
 docker compose up -d
-pnpm install
 pnpm db:init
-pnpm dev:api
+pnpm dev
 ```
 
-示例把数据库端口映射到本机 `3307`。很多电脑上 `3306` 已经装着 MySQL，这样不会撞车。
+示例把数据库端口映射到本机 `3307`。很多电脑上 `3306` 已经装着 MySQL，这样不会撞车。`docker-compose.yml` 顶部的 `name: ticket-desk` 让容器名固定，不随目录名变成 `api`。
 
 再发一次创建请求，然后停掉服务再启动。`GET /api/tickets` 仍能看到刚才那条，才算换库成功。
 
@@ -97,19 +100,18 @@ pnpm dev:api
 
 提交说明：增加登录，并按角色限制工单状态。这一笔提交同时包含第 5 步。手敲时先把注册登录做完，再写状态规则。
 
-`.env` 增加 `JWT_SECRET`。表结构增加 `users`。新文件：
+在 `api` 目录执行 `pnpm add jsonwebtoken bcryptjs` 和 `pnpm add -D @types/jsonwebtoken`。`.env` 增加 `JWT_SECRET`。表结构增加 `users`。新文件：
 
-- `apps/api/src/http/errors.ts`
-- `apps/api/src/services/auth.ts`
-- `apps/api/src/middleware/auth.ts`
-- `apps/api/src/routes/auth.ts`
+- `api/src/http/errors.ts`
+- `api/src/services/auth.ts`
+- `api/src/middleware/auth.ts`
+- `api/src/routes/auth.ts`
 
 注册只创建 `reporter`。密码存 bcrypt 哈希。登录成功返回 token，之后访问 `/api/auth/me` 时放在请求头：`Authorization: Bearer <token>`。
 
 ```powershell
-pnpm install
 pnpm db:init
-pnpm dev:api
+pnpm dev
 ```
 
 ```powershell
@@ -128,10 +130,10 @@ Invoke-RestMethod http://127.0.0.1:4000/api/auth/me -Headers @{ Authorization = 
 
 `pnpm db:init` 会清空并重建表，再写入处理人 `handler@example.com` / `handler123`。
 
-工单接口现在都要登录。提交人只能看自己的工单，并且只能把「待处理」撤回。处理人能看全部，并按 `open → doing → done` 推进，也可以退回。每次成功的变更写进 `ticket_events`。规则在 `packages/shared/src/index.ts` 的 `canTransition`。
+工单接口现在都要登录。提交人只能看自己的工单，并且只能把「待处理」撤回。处理人能看全部，并按 `open → doing → done` 推进，也可以退回。每次成功的变更写进 `ticket_events`。规则在 `api/src/rules.ts` 的 `canTransition`。
 
 ```powershell
-pnpm --filter @ticket-desk/api check
+pnpm check
 pnpm db:init
 ```
 
@@ -143,13 +145,22 @@ pnpm db:init
 
 提交说明：添加工单的登录页、列表和详情。
 
-新目录是 `apps/web`。页面只通过 `/api` 访问接口，开发时由 Vite 代理到 `127.0.0.1:4000`。
-
-另开一个终端：
+回到仓库根目录，用 Vite 的创建命令生成前端，不要手写 `package.json` 和 `vite.config.ts`：
 
 ```powershell
+cd ..
+pnpm create vite web --template react-ts --no-interactive
+cd web
 pnpm install
-pnpm dev:web
+pnpm add antd @ant-design/icons @tanstack/react-query axios react-router zustand zod
+```
+
+生成出来的 `src` 换成登录页、列表和详情。页面只通过 `/api` 访问接口。`vite.config.ts` 里保留创建命令写上的 React 插件，再加开发代理，把 `/api` 转到 `http://127.0.0.1:4000`。状态规则复制一份到 `web/src/rules.ts`。
+
+另开一个终端，接口保持运行。在 `web` 目录：
+
+```powershell
+pnpm dev
 ```
 
 打开 `http://127.0.0.1:5173`。用处理人账号登录，能看到列表；注册一个提交人，只能看到自己新建的工单。加载失败时页面上有重试，列表为空时显示「还没有工单」。

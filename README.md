@@ -1,8 +1,11 @@
 # ticket-desk
 
-工单练习项目。前后端在同一个仓库：`apps/api` 是接口，`apps/web` 是页面，`packages/shared` 是两边共用的规则。
+工单练习项目。前后端是两个独立项目，放在同一个 git 仓库里：
 
-手敲对照看 [GUIDE.md](./GUIDE.md)。提交历史和步骤对齐，一步一笔。
+- `api`：Express 接口。`pnpm init` 初始化，依赖用 `pnpm add` 安装。
+- `web`：Vite + React 页面。`pnpm create vite web --template react-ts` 初始化。
+
+状态规则在 `api/src/rules.ts` 和 `web/src/rules.ts` 各有一份。手敲对照看 [GUIDE.md](./GUIDE.md)。
 
 ## 当前能做的事
 
@@ -12,15 +15,26 @@
 - `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/me`
 - 工单接口需要登录。提交人只看自己的工单；处理人可变更状态
 
-处理人账号：`handler@example.com` / `handler123`。`pnpm db:init` 会清空并重建数据。
+处理人账号：`handler@example.com` / `handler123`。在 `api` 目录执行 `pnpm db:init` 会清空并重建数据。
 
-页面：
+先开接口，再开页面。两个终端都要留着：
 
 ```powershell
-pnpm dev:web
+cd api
+Copy-Item .env.example .env
+docker compose up -d
+pnpm install
+pnpm db:init
+pnpm dev
 ```
 
-打开 `http://127.0.0.1:5173`。接口需要同时开着 `pnpm dev:api`。
+```powershell
+cd web
+pnpm install
+pnpm dev
+```
+
+打开 `http://127.0.0.1:5173`。接口在 `http://127.0.0.1:4000`。
 
 ## 表
 
@@ -36,13 +50,4 @@ pnpm dev:web
 
 `POST /api/chat` 用 SSE 输出。查询条件里的用户 id 只来自登录 token。模型负责决定要不要按状态筛选，不能指定查谁的工单。
 
-
 数据库在本机端口 3307，接口在 4000。
-
-```powershell
-Copy-Item apps\api\.env.example apps\api\.env
-docker compose up -d
-pnpm install
-pnpm db:init
-pnpm dev:api
-```
