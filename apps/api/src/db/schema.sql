@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS tickets (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  title VARCHAR(80) NOT NULL,
+  body TEXT NOT NULL,
+  status ENUM('open', 'doing', 'done', 'rejected') NOT NULL DEFAULT 'open',
+  priority ENUM('low', 'medium', 'high') NOT NULL DEFAULT 'medium',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

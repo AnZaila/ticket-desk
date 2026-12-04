@@ -2,7 +2,8 @@
   "name": "ticket-desk",
   "private": true,
   "scripts": {
-    "dev:api": "pnpm --filter @ticket-desk/api dev"
+    "dev:api": "pnpm --filter @ticket-desk/api dev",
+    "db:init": "pnpm --filter @ticket-desk/api db:init"
   },
   "engines": {
     "node": ">=22"
