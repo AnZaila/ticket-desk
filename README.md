@@ -6,7 +6,9 @@
 
 ## 当前能做的事
 
-`GET /api/health` 返回 `{"ok":true}`。
+- `GET /api/health`
+- `POST /api/tickets` 创建工单，数据在内存里
+- `GET /api/tickets?q=&status=&page=` 筛选和分页
 
 ```powershell
 pnpm install
