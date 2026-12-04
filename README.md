@@ -14,6 +14,14 @@
 
 处理人账号：`handler@example.com` / `handler123`。`pnpm db:init` 会清空并重建数据。
 
+页面：
+
+```powershell
+pnpm dev:web
+```
+
+打开 `http://127.0.0.1:5173`。接口需要同时开着 `pnpm dev:api`。
+
 数据库在本机端口 3307，接口在 4000。
 
 ```powershell

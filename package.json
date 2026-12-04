@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "dev:api": "pnpm --filter @ticket-desk/api dev",
+    "dev:web": "pnpm --filter @ticket-desk/web dev",
     "db:init": "pnpm --filter @ticket-desk/api db:init"
   },
   "engines": {
